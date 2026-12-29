@@ -1,0 +1,35 @@
+name: Plushka
+
+on:
+  push:
+    paths:
+      - 'plushka*'
+      - 'plushka*/**'
+      - '.github/workflows/plushka.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: |
+          mkdir -p work out
+          zip=$(find . -name 'plushka-mod*.zip' -not -path './.git/*' | head -n 1)
+          if [ -n "$zip" ]; then unzip -q "$zip" -d work; fi
+          file=$(find work . -name PlushkaMod.java -not -path './.git/*' | head -n 1)
+          if [ -z "$file" ]; then echo "Плюшка не найдена, загрузи plushka-mod.zip"; exit 1; fi
+          dir="${file%%/src/main/java/*}"
+          chmod +x "$dir/gradlew"
+          (cd "$dir" && ./gradlew build --stacktrace)
+          cp "$dir"/build/libs/*.jar out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plushka-mod
+          path: out/*.jar
