@@ -1,0 +1,37 @@
+name: Multicode 1.12.2
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'multicode1122.zip'
+      - '.github/workflows/multicode1122.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: |
+            8
+            25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.7.0'
+      - name: Unpack
+        run: unzip -q -o multicode1122.zip -d multicode1122-build
+      - name: Build
+        working-directory: multicode1122-build
+        run: gradle build --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multicode-1.12.2-mod
+          path: |
+            multicode1122-build/build/libs/multicode-1.12.2-*.jar
+            !multicode1122-build/build/libs/*-dev.jar
+          if-no-files-found: error
